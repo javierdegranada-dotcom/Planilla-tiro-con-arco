@@ -301,7 +301,8 @@
     <select id="selectLugar" onchange="checkLugar()">
       <option value="">Seleccionar...</option>
       <option value="Armuña">Armuña</option>
-      <option value="La Losa">La Losa</option>
+      <option value="El Horcajo">El Horcajo</option>
+      <option value="El Horcajo 28">El Horcajo 28</option>
       <option value="Otro">Otro</option>
     </select>
     <div id="otroLugarDiv" style="display:none;">
@@ -425,6 +426,7 @@
        (A) Variables y LÓGICA 
        ====================== */
     let currentDiana = 1;
+    let maxDianas = 24;
     let scores = Array(24).fill(null).map(() => []);
     let startDiana = 1;
     let participants = [];
@@ -455,7 +457,8 @@
       startDiana = data.startDiana || 1;
       currentDiana = data.currentDiana || startDiana;
       currentArcherIndex = data.currentArcherIndex || 0;
-      scores = data.scores || Array(24).fill(null).map(() => []);
+      maxDianas = data.maxDianas || ((selectedLugar === "El Horcajo 28") ? 28 : 24);
+      scores = data.scores || Array(maxDianas).fill(null).map(() => []);
       document.getElementById("restoreSessionCard").style.display = "none";
       document.getElementById("dianaCard").style.display = "block";
       document.getElementById("currentDiana").innerText = currentDiana;
@@ -478,6 +481,7 @@
         startDiana,
         currentDiana,
         currentArcherIndex,
+        maxDianas,
         scores
       };
       localStorage.setItem("archerySession", JSON.stringify(data));
@@ -498,6 +502,16 @@
         document.getElementById("otroLugarDiv").style.display = "block";
       } else {
         document.getElementById("otroLugarDiv").style.display = "none";
+      }
+      // Actualizar el desplegable de Patrulla según el campo seleccionado
+      const totalDianas = (val === "El Horcajo 28") ? 28 : 24;
+      const startDianaSelect = document.getElementById("startDiana");
+      startDianaSelect.innerHTML = "";
+      for (let i = 1; i <= totalDianas; i++) {
+        const opt = document.createElement("option");
+        opt.value = i;
+        opt.textContent = i;
+        startDianaSelect.appendChild(opt);
       }
     }
     function showParticipantInputs() {
@@ -523,6 +537,9 @@
       } else {
         selectedLugar = lugarValue;
       }
+      // Definir el número máximo de dianas según el campo
+      maxDianas = (selectedLugar === "El Horcajo 28") ? 28 : 24;
+      scores = Array(maxDianas).fill(null).map(() => []);
       const numArqueros = parseInt(document.getElementById("numArqueros").value);
       if (!numArqueros || numArqueros < 1 || numArqueros > 6) { alert("Por favor, selecciona un número válido de arqueros (1 a 6)."); return; }
       participants = [];
@@ -532,7 +549,7 @@
         participants.push(name);
       }
       const selDiana = parseInt(document.getElementById("startDiana").value);
-      if (!selDiana || selDiana < 1 || selDiana > 24) { alert("Por favor, selecciona un puesto válido (1-24)."); return; }
+      if (!selDiana || selDiana < 1 || selDiana > maxDianas) { alert(`Por favor, selecciona un puesto válido (1-${maxDianas}).`); return; }
       startDiana = selDiana;
       currentDiana = startDiana;
       currentArcherIndex = 0;
@@ -576,7 +593,7 @@
       currentArcherIndex++;
       if (currentArcherIndex >= participants.length) {
         currentArcherIndex = 0;
-        currentDiana = (currentDiana === 24) ? 1 : (currentDiana + 1);
+        currentDiana = (currentDiana === maxDianas) ? 1 : (currentDiana + 1);
         if (currentDiana === startDiana) {
           alert("Has completado todas las Patrullas.");
           document.getElementById("dianaCard").style.display = "none";
@@ -620,7 +637,7 @@
       const detailName = document.getElementById("archerDetailName");
       detailName.innerHTML = "Resumen de " + participants[archerIndex];
       let order = [];
-      for (let i = startDiana; i <= 24; i++) order.push(i);
+      for (let i = startDiana; i <= maxDianas; i++) order.push(i);
       for (let i = 1; i < startDiana; i++) order.push(i);
       const detailGrid = document.getElementById("archerDetailGrid");
       detailGrid.innerHTML = "";
@@ -742,7 +759,7 @@
       csvContent += "Puesto,Flecha 1,Flecha 2,Suma Parcial,Suma Total\n";
       let totalSum = 0;
       let order = [];
-      for (let i = startDiana; i <= 24; i++) order.push(i);
+      for (let i = startDiana; i <= maxDianas; i++) order.push(i);
       for (let i = 1; i < startDiana; i++) order.push(i);
       order.forEach((d) => {
         const flechas = scores[d - 1][archerIndex] || { flecha1: 0, flecha2: 0 };
@@ -773,7 +790,7 @@
       csvContent += "Puesto;Flecha 1;Flecha 2;Suma Parcial;Suma Total\n";
       let totalSum = 0;
       let order = [];
-      for (let i = startDiana; i <= 24; i++) order.push(i);
+      for (let i = startDiana; i <= maxDianas; i++) order.push(i);
       for (let i = 1; i < startDiana; i++) order.push(i);
       order.forEach((d) => {
         const flechas = scores[d - 1][archerIndex] || { flecha1: 0, flecha2: 0 };
@@ -804,7 +821,7 @@
       doc.setFontSize(16);
       doc.text(`${placeStr} ${dateStr} ${patrullaStr} - ${archerName}`, 14, 20);
       let order = [];
-      for (let i = startDiana; i <= 24; i++) order.push(i);
+      for (let i = startDiana; i <= maxDianas; i++) order.push(i);
       for (let i = 1; i < startDiana; i++) order.push(i);
       let rows = [];
       let totalSum = 0;
@@ -879,7 +896,7 @@
         doc.setFontSize(16);
         doc.text(`${placeStr} ${dateStr} ${patrullaStr} - ${archerName}`, 14, 20);
         let order = [];
-        for (let j = startDiana; j <= 24; j++) order.push(j);
+        for (let j = startDiana; j <= maxDianas; j++) order.push(j);
         for (let j = 1; j < startDiana; j++) order.push(j);
         let rows = [];
         let totalSum = 0;
@@ -991,7 +1008,7 @@
       csvContent += "Puesto,Flecha 1,Flecha 2,Suma Parcial,Suma Total\n";
       let totalSum = 0;
       let order = [];
-      for (let i = startDiana; i <= 24; i++) order.push(i);
+      for (let i = startDiana; i <= maxDianas; i++) order.push(i);
       for (let i = 1; i < startDiana; i++) order.push(i);
       order.forEach((d) => {
         const flechas = scores[d - 1][archerIndex] || { flecha1: 0, flecha2: 0 };
@@ -1022,7 +1039,7 @@
       csvContent += "Puesto;Flecha 1;Flecha 2;Suma Parcial;Suma Total\n";
       let totalSum = 0;
       let order = [];
-      for (let i = startDiana; i <= 24; i++) order.push(i);
+      for (let i = startDiana; i <= maxDianas; i++) order.push(i);
       for (let i = 1; i < startDiana; i++) order.push(i);
       order.forEach((d) => {
         const flechas = scores[d - 1][archerIndex] || { flecha1: 0, flecha2: 0 };
