@@ -4,6 +4,16 @@
   <meta charset="UTF-8" />
   <title>Tiro con Arco - Arqueros Gaia (Descargas en otra pantalla)</title>
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <!-- PWA: manifest e iconos -->
+  <link rel="manifest" href="./manifest.json">
+  <meta name="theme-color" content="#1a3a2a">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Arco Gaia">
+  <link rel="apple-touch-icon" href="./apple-touch-icon.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32x32.png">
   <style>
     /* =====================
        (1) MISMO CSS DE ANTES
@@ -16,17 +26,6 @@
       background: #f4f4f4;
       font-family: Arial, sans-serif;
     }
-    body::before {
-      content: "";
-      position: fixed;
-      top: 0; left: 0; right: 0; bottom: 0;
-      background: url("http://files.123inventatuweb.com/acens187443/image/logomsresolucionarquerosgaianegroyblanco.jpg")
-                  center center no-repeat;
-      background-size: cover;
-      opacity: 0.05;
-      z-index: -1;
-      pointer-events: none;
-    }
     #splashScreen {
       position: fixed;
       top: 0; left: 0;
@@ -37,6 +36,18 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
+    }
+    /* Marca de agua en mosaico: solo en la pantalla inicial (splash), no en el resto de la app */
+    #splashScreen::before {
+      content: "";
+      position: absolute;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: url("https://files.123inventatuweb.com/acens187443/image/logomsresolucionarquerosgaianegroyblanco.jpg")
+                  repeat;
+      background-size: 70px 70px;
+      opacity: 0.06;
+      z-index: -1;
+      pointer-events: none;
     }
     #splashScreen img {
       width: 90vw;
@@ -55,6 +66,62 @@
     }
     #splashScreen button:hover {
       opacity: 0.9;
+    }
+    /* Aviso de nueva versión de la app disponible (ver registro del Service
+       Worker al final del documento). Se muestra cuando el navegador ya
+       activó una versión más nueva pero la página sigue mostrando el HTML
+       antiguo, hasta que el arquero decide recargar. */
+    #updateBanner {
+      display: none;
+      position: fixed;
+      left: 0; right: 0; bottom: 0;
+      background: #1a3a2a;
+      color: #fff;
+      padding: 12px 15px;
+      font-size: 0.95em;
+      z-index: 100000;
+      box-shadow: 0 -2px 6px rgba(0,0,0,0.3);
+      text-align: center;
+    }
+    #updateBanner button {
+      margin-left: 10px;
+    }
+    /* ===============================
+       Estilos para el Modal de Clasificación en Directo
+       =============================== */
+    #liveRankingCard {
+      display: none;
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      background-color: rgba(0,0,0,0.5);
+      justify-content: center;
+      align-items: center;
+      z-index: 10000;
+    }
+    #liveRankingContent {
+      background: #fff;
+      padding: 20px;
+      border-radius: 10px;
+      text-align: center;
+      max-width: 500px;
+      width: 90vw;
+      max-height: 80vh;
+      overflow-y: auto;
+    }
+    #liveRankingEstado {
+      font-size: 0.8em;
+      color: #666;
+      margin-bottom: 8px;
+    }
+    /* Destello breve cuando llegan datos nuevos, para que se note que se
+       ha actualizado sin tener que estar mirando fijamente. */
+    @keyframes liveRankingFlash {
+      0% { background-color: #fff59d; }
+      100% { background-color: transparent; }
+    }
+    .live-flash {
+      animation: liveRankingFlash 0.9s ease-out;
     }
     .card {
       background: rgba(255,255,255,0.9);
@@ -274,15 +341,71 @@
       text-align: center;
       min-width: 300px;
     }
+    /* ===============================
+       Estilos para el Modal de Instalación iPhone
+       =============================== */
+    #iosInstallModal {
+      display: none;
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      background-color: rgba(0,0,0,0.5);
+      justify-content: center;
+      align-items: center;
+      z-index: 10000;
+    }
+    #iosInstallContent {
+      background: #fff;
+      padding: 20px;
+      border-radius: 10px;
+      text-align: center;
+      max-width: 340px;
+    }
+    /* ===============================
+       Estilos para el Modal "dónde está tu archivo"
+       =============================== */
+    #avisoDescargaModal {
+      display: none;
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      background-color: rgba(0,0,0,0.5);
+      justify-content: center;
+      align-items: center;
+      z-index: 10000;
+    }
+    #avisoDescargaContent {
+      background: #fff;
+      padding: 20px;
+      border-radius: 10px;
+      text-align: left;
+      max-width: 340px;
+    }
+    #avisoDescargaContent h3 { text-align: center; }
+    #avisoNavegador {
+      display: none;
+      background: #fff3cd;
+      color: #7a5b00;
+      border-radius: 8px;
+      padding: 10px;
+      margin: 10px 0;
+      font-size: 0.85em;
+      text-align: left;
+    }
   </style>
   <!-- Incluir jsPDF y autoTable -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.23/jspdf.plugin.autotable.min.js"></script>
 </head>
 <body>
+  <!-- Aviso de nueva versión disponible (Service Worker actualizado) -->
+  <div id="updateBanner">
+    Hay una nueva versión de la app.
+    <button class="btn-primario" onclick="location.reload()">Actualizar ahora</button>
+  </div>
   <!-- Splash -->
   <div id="splashScreen">
-    <img src="http://files.123inventatuweb.com/acens187443/image/logomsresolucionarquerosgaianegroyblanco.jpg" alt="Logo Arqueros Gaia">
+    <img src="https://files.123inventatuweb.com/acens187443/image/logomsresolucionarquerosgaianegroyblanco.jpg" alt="Logo Arqueros Gaia">
     <button class="btn-primario" onclick="ocultarSplash()">Pulse para continuar</button>
   </div>
   <!-- Restaurar sesión -->
@@ -294,6 +417,19 @@
       <button class="btn-peligro" onclick="deleteSession()">Nueva Sesión</button>
     </div>
   </div>
+  <!-- Bienvenida: instalar / compartir app / comenzar -->
+  <div class="card" id="welcomeCard" style="display:none;">
+    <h1><strong>Tiro con Arco - Gaia</strong></h1>
+    <p>Instala la app en tu móvil para tenerla siempre a mano, o compártela con otro arquero.</p>
+    <div id="avisoNavegador"></div>
+    <button class="btn-secundario" onclick="instalarApp()">📲 Instalar la app</button>
+    <br>
+    <button class="btn-azulClaro" onclick="compartirApp()">🔗 Compartir con otro arquero</button>
+    <br>
+    <button class="btn-primario" onclick="irAStartCard()">Comenzar</button>
+    <br>
+    <button class="btn-peligro" onclick="diagnosticoCompartir()" style="margin-top:10px; font-size:0.8em;">🔍 Comprobar compatibilidad de "Compartir"</button>
+  </div>
   <!-- Config -->
   <div class="card" id="startCard" style="display:none;">
     <h1><strong>Inicio del Recorrido</strong></h1>
@@ -302,7 +438,7 @@
       <option value="">Seleccionar...</option>
       <option value="Armuña">Armuña</option>
       <option value="El Horcajo">El Horcajo</option>
-      <option value="El Horcajo 28">El Horcajo 28</option>
+      <option value="El Horcajo Maxi">El Horcajo Maxi</option>
       <option value="Otro">Otro</option>
     </select>
     <div id="otroLugarDiv" style="display:none;">
@@ -323,11 +459,7 @@
       <div id="participantInputs"></div>
     </div>
     <p>Selecciona la <strong>Patrulla</strong> (Puesto inicial):</p>
-    <select id="startDiana">
-      <script>
-        for (let i = 1; i <= 24; i++) { document.write(`<option value="${i}">${i}</option>`); }
-      </script>
-    </select>
+    <select id="startDiana"></select>
     <button class="btn-secundario" onclick="startRecorrido()">Comenzar</button>
     <button class="btn-primario" onclick="showCreditos()">Créditos</button>
   </div>
@@ -371,7 +503,17 @@
     <h2><strong>Resumen</strong></h2>
     <div id="resume-total"></div>
     <div id="resume-buttons"></div>
+    <button class="btn-azulClaro" onclick="verClasificacionMitad()">Ver clasificación en directo</button>
     <button class="btn-secundario" onclick="showDownloadCard()">Descargas</button>
+  </div>
+  <!-- Clasificación en directo (checkpoints cada 6 tiradas) -->
+  <div id="liveRankingCard">
+    <div id="liveRankingContent">
+      <h3>Clasificación en directo</h3>
+      <div id="liveRankingEstado">Cargando...</div>
+      <div id="liveRankingBody"><p>Cargando...</p></div>
+      <button class="btn-peligro" onclick="cerrarLiveRanking()">Cerrar</button>
+    </div>
   </div>
   <!-- Pantalla de Descarga -->
   <div class="card" id="downloadCard">
@@ -407,17 +549,45 @@
       <button class="btn-peligro" onclick="cancelEdit()">Cancelar</button>
     </div>
   </div>
+  <!-- Modal con instrucciones para instalar en iPhone (Safari no permite instalar con un botón) -->
+  <div id="iosInstallModal">
+    <div id="iosInstallContent">
+      <h3>Instalar en iPhone/iPad</h3>
+      <p style="text-align:left;">
+        En iPhone, Safari no permite instalar la app con un botón (es una limitación de Apple, no de la app). Para instalarla:
+      </p>
+      <ol style="text-align:left; padding-left: 20px;">
+        <li>Abre esta página en <strong>Safari</strong> (no vale otro navegador).</li>
+        <li>Pulsa el icono <strong>Compartir</strong> (el cuadrado con una flecha hacia arriba), en la barra inferior o superior.</li>
+        <li>Baja y elige <strong>"Añadir a pantalla de inicio"</strong>.</li>
+        <li>Pulsa <strong>"Añadir"</strong>. El icono aparecerá en tu pantalla como una app normal.</li>
+      </ol>
+      <button class="btn-primario" onclick="cerrarIosInstallModal()">Entendido</button>
+    </div>
+  </div>
+  <!-- Modal: dónde está tu archivo tras descargarlo -->
+  <div id="avisoDescargaModal">
+    <div id="avisoDescargaContent">
+      <h3>📥 Archivo descargado</h3>
+      <p id="avisoDescargaCuerpo"></p>
+      <div style="text-align:center;">
+        <button class="btn-primario" onclick="cerrarAvisoDescargaModal()">Entendido</button>
+      </div>
+    </div>
+  </div>
   <!-- Modal para seleccionar el formato de descarga -->
   <div id="downloadFormatModal">
     <div id="downloadFormatContent">
       <h3>Selecciona el formato de descarga</h3>
       <select id="downloadFormatSelect">
+        <option value="txt">TXT (usar para competición)</option>
+        <option value="pdf">PDF</option>
         <option value="csv_google">CSV (Google Sheets)</option>
         <option value="csv_excel">CSV (Excel)</option>
-        <option value="pdf">PDF</option>
       </select>
       <br>
-      <button class="btn-primario" onclick="confirmDownloadFormat()">Descargar</button>
+      <button class="btn-primario" onclick="confirmDownloadFormat('descargar')">Descargar</button>
+      <button class="btn-secundario" onclick="confirmDownloadFormat('compartir')">Compartir (WhatsApp...)</button>
       <button class="btn-peligro" onclick="cancelDownloadFormat()">Cancelar</button>
     </div>
   </div>
@@ -425,40 +595,183 @@
     /* ======================
        (A) Variables y LÓGICA 
        ====================== */
+
+    // ────────────────────────────────────────────────────────────
+    // URL pública de la app (la que se comparte con "Compartir con otro arquero").
+    // Cámbiala aquí si mueves la app a otro repositorio para hacer pruebas.
+    // ────────────────────────────────────────────────────────────
+    const URL_APP_PUBLICA = "https://javierdegranada-dotcom.github.io/aplicacion-planilla-javier/";
+
+    // ────────────────────────────────────────────────────────────
+    // URL del Apps Script publicado como "aplicación web" que hace de
+    // clasificación en directo (ver apps-script-clasificacion.gs.txt).
+    // Sustituye este texto por la URL que te da Google al publicarlo
+    // ("Implementar" > "Nueva implementación" > "Aplicación web").
+    // Mientras diga "PON_AQUI...", la app funciona igual que siempre,
+    // simplemente no intenta enviar ni consultar la clasificación en directo.
+    // ────────────────────────────────────────────────────────────
+    const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzr_6qFNasRU5hkHrxG9dGz1m4FIvZiDDUQHx_0YoSoyttRFHU8jLrcYIECg54T6A2O/exec";
+
+    // Mismo orden y mismos nombres de modalidad que en el selector de
+    // arqueros, para que la clasificación en directo agrupe las categorías
+    // igual que se ven en el resto de la app.
+    // ACO va al final: suelen tardar más en subir sus puntuaciones, así que
+    // su tabla es la que más tiempo se ve incompleta — mejor al final que
+    // arriba del todo.
+    const ORDEN_MODALIDADES = ["ARI", "ADE", "ALO", "ACO"];
+    const NOMBRES_MODALIDAD = {
+      ARI: "Arco Tradicional / Instintivo",
+      ACO: "Arco Compuesto",
+      ADE: "Arco Desnudo",
+      ALO: "Arco Longbow"
+    };
+
     let currentDiana = 1;
     let maxDianas = 24;
     let scores = Array(24).fill(null).map(() => []);
     let startDiana = 1;
     let participants = [];
+    let archerModalidad = []; // Acrónimo de modalidad de arco por arquero, mismo índice que participants
     let currentArcherIndex = 0;
     let selectedLugar = "";
+    // Clasificación en directo: cuántos puestos ha completado ya la patrulla
+    // entera (independientemente del puesto en que empezara), y hasta qué
+    // checkpoint (múltiplo de 6) se ha enviado ya. Se envía en el 6, el 12,
+    // el 18... pero no en el último tramo (24, o el total del campo): eso
+    // ya lo cubren los resultados finales de siempre.
+    const INTERVALO_CHECKPOINT_CLASIFICACION = 6;
+    let dianasCompletadas = 0;
+    let ultimoCheckpointEnviado = 0;
     let editingDiana = null;
     let editingArcherIndex = null;
     let editingFlecha = null;
     // Modo de descarga: "individual" o "patrulla"
     let downloadMode = "individual";
     let currentDownloadArcherIndex = null;
+    let modoEntrega = "descargar"; // "descargar" o "compartir" (WhatsApp / apps del móvil)
+
+    /* ── Instalación de la app ──
+       En Android/Chrome el navegador dispara "beforeinstallprompt" y podemos
+       mostrar el diálogo nativo de instalación. En iPhone/iPad (Safari) ese
+       evento no existe — es una limitación de Apple — así que mostramos
+       instrucciones paso a paso en su lugar. */
+    let deferredInstallPrompt = null;
+    window.addEventListener("beforeinstallprompt", (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+    });
+
+    function esIOS() {
+      return /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+    }
+    function appYaInstalada() {
+      return window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+    }
+
+    async function instalarApp() {
+      if (appYaInstalada()) {
+        alert("La app ya está instalada en este dispositivo.");
+        return;
+      }
+      if (deferredInstallPrompt) {
+        // Android/Chrome/Edge: diálogo nativo de instalación
+        deferredInstallPrompt.prompt();
+        await deferredInstallPrompt.userChoice;
+        deferredInstallPrompt = null;
+      } else if (esIOS()) {
+        // iPhone/iPad: Safari no permite instalar con un botón, mostramos instrucciones
+        document.getElementById("iosInstallModal").style.display = "flex";
+      } else {
+        alert("Este navegador no permite instalar la app automáticamente. Busca la opción \"Añadir a pantalla de inicio\" o \"Instalar app\" en el menú de tu navegador.");
+      }
+    }
+    function cerrarIosInstallModal() {
+      document.getElementById("iosInstallModal").style.display = "none";
+    }
+
+    async function compartirApp() {
+      const enlace = URL_APP_PUBLICA;
+      const datos = {
+        title: "Tiro con Arco - Arqueros Gaia",
+        text: "Instala la app de puntuación de Arqueros Gaia:",
+        url: enlace
+      };
+      if (navigator.share) {
+        try {
+          await navigator.share(datos);
+        } catch (e) {
+          if (e && e.name !== "AbortError") console.warn("[Compartir app] Error:", e);
+        }
+      } else if (navigator.clipboard) {
+        try {
+          await navigator.clipboard.writeText(enlace);
+          alert("Enlace copiado. Puedes pegarlo en WhatsApp u otra app.");
+        } catch (e) {
+          prompt("Copia este enlace para compartirlo:", enlace);
+        }
+      } else {
+        prompt("Copia este enlace para compartirlo:", enlace);
+      }
+    }
     
+    /* Rellena el desplegable de Patrulla con las opciones 1..n (sustituye al antiguo document.write) */
+    function poblarStartDiana(totalDianas) {
+      const startDianaSelect = document.getElementById("startDiana");
+      startDianaSelect.innerHTML = "";
+      for (let i = 1; i <= totalDianas; i++) {
+        const opt = document.createElement("option");
+        opt.value = i;
+        opt.textContent = i;
+        startDianaSelect.appendChild(opt);
+      }
+    }
+
+    /* Lee la sesión guardada; si localStorage no está disponible o el
+       contenido está corrupto, no rompe la app: simplemente no hay sesión previa. */
+    function leerSesionGuardada() {
+      try {
+        const saved = localStorage.getItem("archerySession");
+        if (!saved) return null;
+        return JSON.parse(saved);
+      } catch (e) {
+        console.warn("[Sesión] No se pudo leer la sesión guardada, se ignora:", e);
+        return null;
+      }
+    }
+
     function ocultarSplash() {
       document.getElementById("splashScreen").style.display = "none";
-      const saved = localStorage.getItem("archerySession");
+      const saved = leerSesionGuardada();
       if (saved) {
         document.getElementById("restoreSessionCard").style.display = "flex";
       } else {
-        document.getElementById("startCard").style.display = "block";
+        document.getElementById("welcomeCard").style.display = "block";
+        avisarSiNavegadorProblematico();
       }
     }
+    function irAStartCard() {
+      document.getElementById("welcomeCard").style.display = "none";
+      document.getElementById("startCard").style.display = "block";
+    }
     function restoreSession() {
-      const saved = localStorage.getItem("archerySession");
-      if (!saved) return;
-      const data = JSON.parse(saved);
+      const data = leerSesionGuardada();
+      if (!data) {
+        // Sesión no disponible o corrupta: empezar de cero en lugar de quedarse bloqueado
+        document.getElementById("restoreSessionCard").style.display = "none";
+        document.getElementById("welcomeCard").style.display = "block";
+        avisarSiNavegadorProblematico();
+        return;
+      }
       selectedLugar = data.selectedLugar || "";
       participants = data.participants || [];
+      archerModalidad = data.archerModalidad || [];
       startDiana = data.startDiana || 1;
       currentDiana = data.currentDiana || startDiana;
       currentArcherIndex = data.currentArcherIndex || 0;
-      maxDianas = data.maxDianas || ((selectedLugar === "El Horcajo 28") ? 28 : 24);
+      maxDianas = data.maxDianas || ((selectedLugar === "El Horcajo Maxi") ? 35 : 24);
       scores = data.scores || Array(maxDianas).fill(null).map(() => []);
+      dianasCompletadas = data.dianasCompletadas || 0;
+      ultimoCheckpointEnviado = data.ultimoCheckpointEnviado || 0;
       document.getElementById("restoreSessionCard").style.display = "none";
       document.getElementById("dianaCard").style.display = "block";
       document.getElementById("currentDiana").innerText = currentDiana;
@@ -470,21 +783,30 @@
       updateSummary();
     }
     function deleteSession() {
-      localStorage.removeItem("archerySession");
+      try { localStorage.removeItem("archerySession"); } catch (e) { console.warn("[Sesión] No se pudo borrar:", e); }
       document.getElementById("restoreSessionCard").style.display = "none";
-      document.getElementById("startCard").style.display = "block";
+      document.getElementById("welcomeCard").style.display = "block";
+      avisarSiNavegadorProblematico();
     }
     function saveSession() {
       const data = {
         selectedLugar,
         participants,
+        archerModalidad,
         startDiana,
         currentDiana,
         currentArcherIndex,
         maxDianas,
-        scores
+        scores,
+        dianasCompletadas,
+        ultimoCheckpointEnviado
       };
-      localStorage.setItem("archerySession", JSON.stringify(data));
+      try {
+        localStorage.setItem("archerySession", JSON.stringify(data));
+      } catch (e) {
+        // Puede fallar si el almacenamiento está lleno o bloqueado (modo privado, etc.)
+        console.warn("[Sesión] No se pudo guardar la sesión:", e);
+      }
     }
     /* Créditos */
     function showCreditos() {
@@ -504,15 +826,8 @@
         document.getElementById("otroLugarDiv").style.display = "none";
       }
       // Actualizar el desplegable de Patrulla según el campo seleccionado
-      const totalDianas = (val === "El Horcajo 28") ? 28 : 24;
-      const startDianaSelect = document.getElementById("startDiana");
-      startDianaSelect.innerHTML = "";
-      for (let i = 1; i <= totalDianas; i++) {
-        const opt = document.createElement("option");
-        opt.value = i;
-        opt.textContent = i;
-        startDianaSelect.appendChild(opt);
-      }
+      const totalDianas = (val === "El Horcajo Maxi") ? 35 : 24;
+      poblarStartDiana(totalDianas);
     }
     function showParticipantInputs() {
       const numArqueros = parseInt(document.getElementById("numArqueros").value);
@@ -521,7 +836,15 @@
       if (numArqueros > 0) {
         document.getElementById("participants").style.display = "block";
         for (let i = 0; i < numArqueros; i++) {
-          participantContainer.innerHTML += `<input type="text" placeholder="Nombre del arquero ${i + 1}" id="archer${i}" required>`;
+          participantContainer.innerHTML += `
+            <input type="text" placeholder="Nombre del arquero ${i + 1}" id="archer${i}" required>
+            <select id="modalidad${i}">
+              <option value="ARI">Arco Tradicional / Instintivo</option>
+              <option value="ACO">Arco Compuesto</option>
+              <option value="ADE">Arco Desnudo</option>
+              <option value="ALO">Arco Longbow</option>
+            </select>
+          `;
         }
       } else {
         document.getElementById("participants").style.display = "none";
@@ -531,22 +854,34 @@
       const lugarValue = document.getElementById("selectLugar").value;
       if (!lugarValue) { alert("Por favor, selecciona un lugar."); return; }
       if (lugarValue === "Otro") {
-        const customPlace = document.getElementById("otroLugarInput").value.trim();
+        let customPlace = document.getElementById("otroLugarInput").value.trim();
         if (!customPlace) { alert("Por favor, introduce el nombre del lugar."); return; }
+        // El nombre de archivo/mensaje usa "-" como separador
+        // (Lugar-AAAA-MM-DD-Patrulla-N...). Si el propio nombre del lugar
+        // llevara un guion, podría confundir a la herramienta de
+        // clasificación al leerlo, así que lo sustituimos por un espacio.
+        customPlace = customPlace.replace(/-/g, " ").replace(/\s+/g, " ").trim();
         selectedLugar = customPlace;
       } else {
         selectedLugar = lugarValue;
       }
       // Definir el número máximo de dianas según el campo
-      maxDianas = (selectedLugar === "El Horcajo 28") ? 28 : 24;
+      maxDianas = (selectedLugar === "El Horcajo Maxi") ? 35 : 24;
       scores = Array(maxDianas).fill(null).map(() => []);
+      // Clasificación en directo: reiniciar los contadores de checkpoint
+      // para este nuevo recorrido.
+      dianasCompletadas = 0;
+      ultimoCheckpointEnviado = 0;
       const numArqueros = parseInt(document.getElementById("numArqueros").value);
       if (!numArqueros || numArqueros < 1 || numArqueros > 6) { alert("Por favor, selecciona un número válido de arqueros (1 a 6)."); return; }
       participants = [];
+      archerModalidad = [];
       for (let i = 0; i < numArqueros; i++) {
         const name = document.getElementById(`archer${i}`).value.trim();
         if (!name) { alert("Completa todos los nombres de los arqueros."); return; }
         participants.push(name);
+        const modalidadSelect = document.getElementById(`modalidad${i}`);
+        archerModalidad.push(modalidadSelect ? modalidadSelect.value : "");
       }
       const selDiana = parseInt(document.getElementById("startDiana").value);
       if (!selDiana || selDiana < 1 || selDiana > maxDianas) { alert(`Por favor, selecciona un puesto válido (1-${maxDianas}).`); return; }
@@ -593,6 +928,8 @@
       currentArcherIndex++;
       if (currentArcherIndex >= participants.length) {
         currentArcherIndex = 0;
+        dianasCompletadas++;
+        comprobarEnvioCheckpointClasificacion();
         currentDiana = (currentDiana === maxDianas) ? 1 : (currentDiana + 1);
         if (currentDiana === startDiana) {
           alert("Has completado todas las Patrullas.");
@@ -610,6 +947,196 @@
       updateSummary();
       saveSession();
     }
+
+    /* ══════════════════════════════════════════════════════════
+       Clasificación en directo (Google Sheets vía Apps Script)
+       ══════════════════════════════════════════════════════════
+       Cuando la patrulla entera completa el puesto de mitad de recorrido,
+       se envía el parcial de cada arquero a una hoja compartida, para que
+       cualquiera pueda consultar cómo va la clasificación conjunta antes
+       de terminar. Es un añadido informativo: si falla (sin cobertura en
+       ese momento, Apps Script no configurado, etc.) no afecta en nada al
+       apuntado ni a los resultados finales, que siguen su camino de
+       siempre por descarga/WhatsApp. */
+
+    function comprobarEnvioCheckpointClasificacion() {
+      // Cada uno puede empezar en un puesto distinto: por eso el disparador
+      // es "tiradas completadas por la patrulla" (dianasCompletadas), no el
+      // número de diana en sí, que varía según dónde empezara cada una.
+      if (dianasCompletadas <= ultimoCheckpointEnviado) return;
+      if (dianasCompletadas % INTERVALO_CHECKPOINT_CLASIFICACION !== 0) return;
+      if (dianasCompletadas >= maxDianas) return; // el último tramo lo cubren los resultados finales de siempre
+      // Si todavía no hay una URL de Apps Script configurada, no marcamos
+      // este checkpoint como enviado: así, en cuanto se configure la URL,
+      // el siguiente checkpoint (a los 6 puestos siguientes) puede
+      // dispararse con normalidad en vez de quedar bloqueado para siempre
+      // por un intento que nunca llegó a salir.
+      if (!APPS_SCRIPT_URL || APPS_SCRIPT_URL.includes("PON_AQUI")) {
+        console.warn("[Clasificación en directo] APPS_SCRIPT_URL no configurada, checkpoint no marcado como enviado.");
+        return;
+      }
+      ultimoCheckpointEnviado = dianasCompletadas;
+      saveSession();
+      enviarParcialClasificacion(dianasCompletadas);
+    }
+
+    function calcularTotalHastaAhora(archerIndex) {
+      let total = 0;
+      scores.forEach((puesto) => {
+        if (puesto[archerIndex]) {
+          total += (puesto[archerIndex].flecha1 || 0) + (puesto[archerIndex].flecha2 || 0);
+        }
+      });
+      return total;
+    }
+
+    async function enviarParcialClasificacion(puestoCheckpoint, intento = 1) {
+      if (!APPS_SCRIPT_URL || APPS_SCRIPT_URL.includes("PON_AQUI")) {
+        console.warn("[Clasificación en directo] APPS_SCRIPT_URL no configurada, no se envía.");
+        return;
+      }
+      const dateStr = new Date().toISOString().slice(0, 10);
+      const payload = {
+        lugar: selectedLugar,
+        fecha: dateStr,
+        patrulla: startDiana,
+        puesto: puestoCheckpoint,
+        arqueros: participants.map((nombre, i) => ({
+          nombre,
+          modalidad: archerModalidad[i] || "",
+          puntos: calcularTotalHastaAhora(i)
+        }))
+      };
+      try {
+        // Se manda por GET (con los datos como parámetro), igual que la
+        // consulta de la clasificación que ya sabemos que funciona bien:
+        // las peticiones POST a Apps Script a veces pierden el cuerpo al
+        // seguir su redirección interna, mientras que GET no tiene ese problema.
+        const url = `${APPS_SCRIPT_URL}?datos=${encodeURIComponent(JSON.stringify(payload))}`;
+        const resp = await fetch(url);
+        if (!resp.ok) throw new Error("HTTP " + resp.status);
+        console.log(`[Clasificación en directo] Checkpoint ${puestoCheckpoint} enviado.`);
+      } catch (e) {
+        console.warn(`[Clasificación en directo] Checkpoint ${puestoCheckpoint}, intento ${intento} fallido:`, e);
+        if (intento < 3) {
+          setTimeout(() => enviarParcialClasificacion(puestoCheckpoint, intento + 1), 8000);
+        } else {
+          // Tras varios intentos sin suerte, no insistimos más con este
+          // checkpoint concreto: el siguiente (a los 6 puestos siguientes)
+          // llevará igualmente el total acumulado hasta ese momento, así
+          // que no se pierde información, solo se salta una actualización
+          // intermedia. Los resultados finales tampoco se ven afectados.
+          console.warn(`[Clasificación en directo] Checkpoint ${puestoCheckpoint} descartado tras 3 intentos.`);
+        }
+      }
+    }
+
+    // Mientras la ventana de clasificación está abierta, se refresca sola
+    // cada 15 segundos (sin que haga falta volver a pulsar el botón).
+    const INTERVALO_REFRESCO_CLASIFICACION_MS = 15000;
+    let liveRankingIntervalId = null;
+    let liveRankingUltimaFirma = null; // para detectar cambios entre refrescos
+
+    /* Abre la ventana de clasificación en directo y arranca el refresco automático. */
+    function verClasificacionMitad() {
+      document.getElementById("liveRankingCard").style.display = "flex";
+      liveRankingUltimaFirma = null;
+      cargarClasificacionMitad();
+      if (liveRankingIntervalId) clearInterval(liveRankingIntervalId);
+      liveRankingIntervalId = setInterval(cargarClasificacionMitad, INTERVALO_REFRESCO_CLASIFICACION_MS);
+    }
+
+    /* Cierra la ventana y para el refresco automático (para no seguir
+       gastando datos/batería con la ventana ya cerrada). */
+    function cerrarLiveRanking() {
+      document.getElementById("liveRankingCard").style.display = "none";
+      if (liveRankingIntervalId) {
+        clearInterval(liveRankingIntervalId);
+        liveRankingIntervalId = null;
+      }
+    }
+
+    function horaActual() {
+      const d = new Date();
+      return d.getHours().toString().padStart(2, "0") + ":" + d.getMinutes().toString().padStart(2, "0");
+    }
+
+    /* Consulta la clasificación conjunta (todas las patrullas que ya hayan
+       enviado algún checkpoint) del mismo lugar+fecha, y la muestra en
+       pantalla. La llama tanto el botón como el refresco automático. */
+    async function cargarClasificacionMitad() {
+      const body = document.getElementById("liveRankingBody");
+      const estado = document.getElementById("liveRankingEstado");
+      if (!APPS_SCRIPT_URL || APPS_SCRIPT_URL.includes("PON_AQUI")) {
+        body.innerHTML = "<p>La clasificación en directo todavía no está configurada en esta app.</p>";
+        estado.textContent = "";
+        return;
+      }
+      const dateStr = new Date().toISOString().slice(0, 10);
+      const url = `${APPS_SCRIPT_URL}?lugar=${encodeURIComponent(selectedLugar)}&fecha=${encodeURIComponent(dateStr)}`;
+      try {
+        const resp = await fetch(url);
+        if (!resp.ok) throw new Error("HTTP " + resp.status);
+        const data = await resp.json();
+        if (!data.arqueros || data.arqueros.length === 0) {
+          body.innerHTML = "<p>Todavía no hay ninguna patrulla que haya llegado a un checkpoint.</p>";
+          estado.textContent = "Actualizado: " + horaActual();
+          return;
+        }
+        // Se agrupa por modalidad (categoría) y cada grupo se ordena por
+        // puntos por separado, en vez de mezclar arcos distintos en una
+        // única lista — igual que compiten en la clasificación final.
+        const porModalidad = {};
+        data.arqueros.forEach((a) => {
+          const mod = a.modalidad || "Sin modalidad";
+          if (!porModalidad[mod]) porModalidad[mod] = [];
+          porModalidad[mod].push(a);
+        });
+        const modalidadesPresentes = Object.keys(porModalidad).sort((m1, m2) => {
+          const i1 = ORDEN_MODALIDADES.indexOf(m1);
+          const i2 = ORDEN_MODALIDADES.indexOf(m2);
+          if (i1 === -1 && i2 === -1) return m1.localeCompare(m2);
+          if (i1 === -1) return 1;
+          if (i2 === -1) return -1;
+          return i1 - i2;
+        });
+
+        // Para detectar cambios entre refrescos da igual el agrupado: se
+        // compara contra una firma estable de todos los datos recibidos.
+        const firma = data.arqueros
+          .slice()
+          .sort((a, b) => (a.nombre + a.patrulla).localeCompare(b.nombre + b.patrulla))
+          .map(a => `${a.nombre}-${a.patrulla}:${a.puntos}:${a.tiradas}`)
+          .join("|");
+        const haCambiado = liveRankingUltimaFirma !== null && firma !== liveRankingUltimaFirma;
+        liveRankingUltimaFirma = firma;
+
+        let html = "";
+        modalidadesPresentes.forEach((mod) => {
+          const grupo = porModalidad[mod].slice().sort((a, b) => b.puntos - a.puntos);
+          const titulo = NOMBRES_MODALIDAD[mod] ? `${NOMBRES_MODALIDAD[mod]} (${mod})` : mod;
+          html += `<h4 style="margin:14px 0 4px; text-align:left;">${titulo}</h4>`;
+          html += "<table style='width:100%; border-collapse:collapse; text-align:left; font-size:0.85em; margin-bottom:6px;'>";
+          html += "<tr><th>#</th><th>Arquero</th><th>Patr.</th><th>Tir.</th><th>Puntos</th><th>Media</th></tr>";
+          grupo.forEach((a, i) => {
+            const media = a.tiradas ? (a.puntos / a.tiradas).toFixed(1) : "-";
+            html += `<tr><td>${i + 1}</td><td>${a.nombre}</td><td>${a.patrulla}</td><td>${a.tiradas || "-"}</td><td><b>${a.puntos}</b></td><td>${media}</td></tr>`;
+          });
+          html += "</table>";
+        });
+        body.innerHTML = html;
+        estado.textContent = "Actualizado: " + horaActual();
+        if (haCambiado) {
+          body.classList.remove("live-flash");
+          void body.offsetWidth; // reinicia la animación si ya se había disparado antes
+          body.classList.add("live-flash");
+        }
+      } catch (e) {
+        console.warn("[Clasificación en directo] Error al consultar:", e);
+        estado.textContent = "Sin cobertura ahora mismo — se reintentará solo en el próximo refresco";
+      }
+    }
+
     /* Resumen principal */
     function updateSummary() {
       const archerTotals = participants.map(() => 0);
@@ -687,35 +1214,85 @@
     function cancelEdit() {
       document.getElementById("editModal").style.display = "none";
     }
+    /* Filtra el array de orden dejando solo puestos con tiradas reales (Horcajo Maxi) */
+    function filtrarPuestosRealizados(order, archerIndex) {
+      if (selectedLugar !== "El Horcajo Maxi") return order;
+      return order.filter(d => {
+        const p = scores[d - 1][archerIndex];
+        return p && (p.flecha1 !== null || p.flecha2 !== null);
+      });
+    }
+    function filtrarPuestosRealizadosPatrulla(order) {
+      if (selectedLugar !== "El Horcajo Maxi") return order;
+      return order.filter(d => {
+        return participants.some((_, aIndex) => {
+          const p = scores[d - 1][aIndex];
+          return p && (p.flecha1 !== null || p.flecha2 !== null);
+        });
+      });
+    }
     /* (B) Descarga de CSV para Patrulla */
-    function downloadPatrullaCSV_Google() {
-      const dateStr = new Date().toISOString().slice(0, 10);
-      const placeStr = selectedLugar || "SinLugar";
-      const patrullaStr = "Patrulla-" + startDiana;
-      const filename = `${placeStr}-${dateStr}-${patrullaStr}.csv`;
+    function construirContenidoPatrulla() {
       let csvContent = "";
+      let orderP = [];
+      for (let i = startDiana; i <= maxDianas; i++) orderP.push(i);
+      for (let i = 1; i < startDiana; i++) orderP.push(i);
+      orderP = filtrarPuestosRealizadosPatrulla(orderP);
       participants.forEach((archer, archerIndex) => {
-        csvContent += `Archer,**${archer}**\n`;
+        csvContent += `Archer,**${archer}**${sufijoModalidad(archerIndex)}\n`;
         csvContent += "Puesto,Flecha 1,Flecha 2,Suma Parcial,Suma Total\n";
         let totalSum = 0;
-        scores.forEach((p, pIndex) => {
-          const flechas = p[archerIndex] || { flecha1: 0, flecha2: 0 };
+        orderP.forEach((d) => {
+          const flechas = scores[d - 1][archerIndex] || { flecha1: 0, flecha2: 0 };
           const f1 = flechas.flecha1 || 0;
           const f2 = flechas.flecha2 || 0;
           const partialSum = f1 + f2;
           totalSum += partialSum;
-          csvContent += `${pIndex + 1},${f1},${f2},${partialSum},${totalSum}\n`;
+          csvContent += `${d},${f1},${f2},${partialSum},${totalSum}\n`;
         });
         csvContent += "\n";
+        csvContent += addStatsCSV(orderP, archerIndex, ",");
       });
-      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement("a");
-      link.setAttribute("href", url);
-      link.setAttribute("download", filename);
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
+      return csvContent;
+    }
+    function nombreBasePatrulla() {
+      const dateStr = new Date().toISOString().slice(0, 10);
+      const placeStr = selectedLugar || "SinLugar";
+      const patrullaStr = "Patrulla-" + startDiana;
+      return `${placeStr}-${dateStr}-${patrullaStr}`;
+    }
+    /* Resumen mínimo para compartir por WhatsApp: el Clasificador de Resultados
+       solo lee la línea "Archer,**Nombre**-MOD" y "PUNTUACIÓN TOTAL" — nada
+       del resto (flecha a flecha, distribución, porcentajes...) le hace falta.
+       Así el mensaje de WhatsApp queda corto y legible en vez de un muro de
+       texto por patrulla. */
+    function construirResumenPatrulla() {
+      let orderP = [];
+      for (let i = startDiana; i <= maxDianas; i++) orderP.push(i);
+      for (let i = 1; i < startDiana; i++) orderP.push(i);
+      orderP = filtrarPuestosRealizadosPatrulla(orderP);
+      let texto = `${nombreBasePatrulla()}\n\n`;
+      participants.forEach((archer, archerIndex) => {
+        const st = calcularEstadisticas(orderP, archerIndex);
+        texto += `Archer,**${archer}**${sufijoModalidad(archerIndex)}\n`;
+        texto += `PUNTUACIÓN TOTAL,${st.total}\n\n`;
+      });
+      return texto.trim() + "\n";
+    }
+    function downloadPatrullaCSV_Google() {
+      const csvContent = construirContenidoPatrulla();
+      entregarTexto(csvContent, `${nombreBasePatrulla()}.csv`, 'text/csv;charset=utf-8');
+    }
+    function downloadPatrullaTXT() {
+      // Al compartir: resumen mínimo y corto (solo nombre+modalidad+total por
+      // arquero), para que el mensaje de WhatsApp no sea un muro de texto.
+      // Al descargar: contenido completo, útil como archivo de registro.
+      const filename = `${nombreBasePatrulla()}.txt`;
+      if (modoEntrega === "compartir") {
+        compartirComoTexto(construirResumenPatrulla(), filename);
+      } else {
+        entregarTexto(construirContenidoPatrulla(), filename, 'text/plain;charset=utf-8');
+      }
     }
     function downloadPatrullaCSV_Excel() {
       const dateStr = new Date().toISOString().slice(0, 10);
@@ -724,21 +1301,153 @@
       const filename = `${placeStr}-${dateStr}-${patrullaStr}.csv`;
       // Incluimos el BOM para UTF-8 y usamos ";" como delimitador
       let csvContent = "\ufeff";
+      let orderPE = [];
+      for (let i = startDiana; i <= maxDianas; i++) orderPE.push(i);
+      for (let i = 1; i < startDiana; i++) orderPE.push(i);
+      orderPE = filtrarPuestosRealizadosPatrulla(orderPE);
       participants.forEach((archer, archerIndex) => {
-        csvContent += `Archer;**${archer}**\n`;
+        csvContent += `Archer;**${archer}**${sufijoModalidad(archerIndex)}\n`;
         csvContent += "Puesto;Flecha 1;Flecha 2;Suma Parcial;Suma Total\n";
         let totalSum = 0;
-        scores.forEach((p, pIndex) => {
-          const flechas = p[archerIndex] || { flecha1: 0, flecha2: 0 };
+        orderPE.forEach((d) => {
+          const flechas = scores[d - 1][archerIndex] || { flecha1: 0, flecha2: 0 };
           const f1 = flechas.flecha1 || 0;
           const f2 = flechas.flecha2 || 0;
           const partialSum = f1 + f2;
           totalSum += partialSum;
-          csvContent += `${pIndex + 1};${f1};${f2};${partialSum};${totalSum}\n`;
+          csvContent += `${d};${f1};${f2};${partialSum};${totalSum}\n`;
         });
         csvContent += "\n";
+        csvContent += addStatsCSV(orderPE, archerIndex, ";");
       });
-      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      entregarTexto(csvContent, filename, 'text/csv;charset=utf-8');
+    }
+    /* Devuelve "-ACO" (u otro acrónimo) si el arquero tiene modalidad asignada, o "" si no */
+    function sufijoModalidad(archerIndex) {
+      const m = archerModalidad[archerIndex];
+      return m ? `-${m}` : "";
+    }
+
+    /* ── Entrega de archivos: descarga normal o compartir por WhatsApp/otras apps ──
+       Si el navegador soporta compartir archivos (Web Share API, la mayoría de
+       Android e iPhone modernos), se abre el panel nativo de compartir con el
+       archivo ya adjunto. Si no está disponible, se descarga como siempre. */
+    function puedeCompartirArchivos() {
+      return !!(navigator.canShare && navigator.share);
+    }
+
+    /* Navegadores de fabricante (MIUI, UC, Huawei, Oppo, Vivo...) suelen tener
+       un soporte flojo o inexistente de compartir archivos, aunque el sistema
+       tenga Chrome instalado. Avisamos para que abran la app en Chrome/Safari. */
+    function navegadorProblematico() {
+      return /MiuiBrowser|UCBrowser|QQBrowser|HuaweiBrowser|OppoBrowser|HeyTapBrowser|VivoBrowser|SamsungBrowser\/[1-9]\./i.test(navigator.userAgent);
+    }
+    function avisarSiNavegadorProblematico() {
+      if (navegadorProblematico()) {
+        const div = document.getElementById("avisoNavegador");
+        if (div) {
+          div.style.display = "block";
+          div.textContent = "⚠️ Parece que estás usando el navegador propio del móvil (no Chrome ni Safari). Para que descargar y compartir archivos funcione bien, abre esta página en Chrome.";
+        }
+      }
+    }
+
+    /* Diagnóstico visible: en vez de seguir adivinando por qué falla
+       compartir en un dispositivo concreto, esto muestra exactamente qué
+       admite el navegador que se está usando ahora mismo. */
+    function diagnosticoCompartir() {
+      const lineas = [];
+      lineas.push("navigator.share (compartir texto o archivos): " + (navigator.share ? "SÍ disponible" : "NO disponible"));
+      lineas.push("navigator.canShare (comprobar si algo es compartible): " + (navigator.canShare ? "SÍ disponible" : "NO disponible"));
+      lineas.push("App instalada / modo standalone: " + (appYaInstalada() ? "SÍ" : "NO, se está viendo en el navegador"));
+      lineas.push("¿Es iPhone/iPad?: " + (esIOS() ? "SÍ" : "NO"));
+      lineas.push("¿Navegador de fabricante detectado (Mi Browser, etc.)?: " + (navegadorProblematico() ? "SÍ" : "NO"));
+      lineas.push("");
+      lineas.push("Identificación completa del navegador:");
+      lineas.push(navigator.userAgent);
+      alert(lineas.join("\n"));
+    }
+
+    /* Aviso de "dónde está tu archivo" tras una descarga: red de seguridad
+       para cuando no se puede compartir directamente (sobre todo con CSV,
+       que no tiene visor propio en el navegador). */
+    function mostrarAvisoDescarga(filename) {
+      const cuerpo = document.getElementById("avisoDescargaCuerpo");
+      const instrucciones = esIOS()
+        ? "Ve a la app <strong>Archivos</strong> → Explorar → Descargas. También puedes deslizar hacia abajo en la pantalla de inicio y buscarlo en las descargas recientes de Safari."
+        : "Desliza hacia abajo la barra de notificaciones y toca la descarga, o abre tu app <strong>Archivos</strong> (a veces llamada \"Mis archivos\" o \"Gestor de archivos\") → carpeta <strong>Descargas</strong>.";
+      cuerpo.innerHTML = `Se ha descargado <strong>${filename}</strong>.<br><br>${instrucciones}`;
+      document.getElementById("avisoDescargaModal").style.display = "flex";
+    }
+    function cerrarAvisoDescargaModal() {
+      document.getElementById("avisoDescargaModal").style.display = "none";
+    }
+
+    /* Compartir como TEXTO (no como archivo): el móvil solo tiene que pasar
+       una cadena de texto a WhatsApp, no un archivo — esto es mucho más
+       fiable en todos los móviles que compartir archivos, porque no depende
+       de listas de tipos de archivo "permitidos" del sistema. Si por lo que
+       sea el navegador no soporta ni siquiera esto, cae a descargar el .txt
+       como archivo normal (con el aviso de dónde encontrarlo). */
+    async function compartirComoTexto(texto, filename) {
+      if (navigator.share) {
+        try {
+          await navigator.share({
+            title: "Resultados Tiro con Arco - Gaia",
+            text: texto
+          });
+          return;
+        } catch (e) {
+          if (e && e.name === "AbortError") return;
+          console.warn("[Compartir texto] Falló, se prueba otra vía:", e);
+        }
+      }
+      const blob = new Blob([texto], { type: "text/plain;charset=utf-8" });
+      await entregarBlob(blob, filename);
+    }
+
+    /* Envoltorio simple: construye el blob de texto (CSV) y lo entrega. */
+    async function entregarTexto(texto, filename, mimeType) {
+      const blob = new Blob([texto], { type: mimeType });
+      await entregarBlob(blob, filename);
+    }
+
+    /* ── Entrega de archivos con varios intentos de compartir ──
+       Android/iOS tienen una lista interna de qué tipos de archivo se pueden
+       compartir con el panel nativo; el PDF suele estar en esa lista, pero el
+       CSV no siempre. Por eso probamos varias variantes antes de rendirnos:
+       1) el tipo MIME tal cual, 2) el tipo MIME "pelado" (sin charset),
+       3) si es texto, disfrazado de .txt/text/plain, que casi siempre se
+       acepta. Si ninguna funciona, se descarga como archivo normal. */
+    async function entregarBlob(blob, filename) {
+      if (modoEntrega === "compartir" && puedeCompartirArchivos()) {
+        const tipoBase = blob.type.split(";")[0].trim();
+        const intentos = [{ filename, type: blob.type }];
+        if (tipoBase && tipoBase !== blob.type) {
+          intentos.push({ filename, type: tipoBase });
+        }
+        if (tipoBase.startsWith("text/") && tipoBase !== "text/plain") {
+          const filenameTxt = filename.replace(/\.[^.]+$/, "") + ".txt";
+          intentos.push({ filename: filenameTxt, type: "text/plain" });
+        }
+        for (const intento of intentos) {
+          try {
+            const file = new File([blob], intento.filename, { type: intento.type });
+            if (navigator.canShare({ files: [file] })) {
+              await navigator.share({
+                files: [file],
+                title: "Resultados Tiro con Arco - Gaia",
+                text: intento.filename
+              });
+              return;
+            }
+          } catch (e) {
+            // El usuario canceló el panel de compartir: no seguimos insistiendo
+            if (e && e.name === "AbortError") return;
+            console.warn("[Compartir] Intento fallido con", intento.filename, e);
+          }
+        }
+      }
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.setAttribute("href", url);
@@ -746,14 +1455,34 @@
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
+      mostrarAvisoDescarga(filename);
+    }
+    function entregarPDF(doc, filename) {
+      const blob = doc.output("blob");
+      if (modoEntrega === "compartir") {
+        entregarBlob(blob, filename);
+        return;
+      }
+      // Para PDF, en vez de forzar una descarga a ciegas, lo abrimos en una
+      // pestaña: el visor de PDF del navegador (Chrome/Safari) tiene su propio
+      // botón de compartir/descargar, mucho más fiable que nuestro código,
+      // y así el arquero VE el archivo en vez de que desaparezca en Descargas.
+      const url = URL.createObjectURL(blob);
+      const ventana = window.open(url, "_blank");
+      if (!ventana) {
+        // Si el navegador bloqueó la ventana emergente, recurrimos a la descarga clásica
+        const link = document.createElement("a");
+        link.setAttribute("href", url);
+        link.setAttribute("download", filename);
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        mostrarAvisoDescarga(filename);
+      }
     }
     /* (B) Descarga individual de CSV */
-    function downloadSingleArcherCSV_Google(archerIndex) {
-      const dateStr = new Date().toISOString().slice(0, 10);
-      const placeStr = selectedLugar || "SinLugar";
-      const patrullaStr = "Patrulla-" + startDiana;
+    function construirContenidoArquero(archerIndex) {
       const archerName = participants[archerIndex] || "Unknown";
-      const filename = `${placeStr}-${dateStr}-${patrullaStr}-${archerName}.csv`;
       let csvContent = "";
       csvContent += `Archer,**${archerName}**\n`;
       csvContent += "Puesto,Flecha 1,Flecha 2,Suma Parcial,Suma Total\n";
@@ -761,6 +1490,7 @@
       let order = [];
       for (let i = startDiana; i <= maxDianas; i++) order.push(i);
       for (let i = 1; i < startDiana; i++) order.push(i);
+      order = filtrarPuestosRealizados(order, archerIndex);
       order.forEach((d) => {
         const flechas = scores[d - 1][archerIndex] || { flecha1: 0, flecha2: 0 };
         const f1 = flechas.flecha1 || 0;
@@ -770,21 +1500,44 @@
         csvContent += `${d},${f1},${f2},${partialSum},${totalSum}\n`;
       });
       csvContent += "\n";
-      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement("a");
-      link.setAttribute("href", url);
-      link.setAttribute("download", filename);
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
+      csvContent += addStatsCSV(order, archerIndex, ",");
+      return csvContent;
+    }
+    function nombreBaseArquero(archerIndex) {
+      const dateStr = new Date().toISOString().slice(0, 10);
+      const placeStr = selectedLugar || "SinLugar";
+      const patrullaStr = "Patrulla-" + startDiana;
+      const archerName = participants[archerIndex] || "Unknown";
+      return `${placeStr}-${dateStr}-${patrullaStr}-${archerName}${sufijoModalidad(archerIndex)}`;
+    }
+    /* Resumen mínimo para compartir por WhatsApp (ver nota en construirResumenPatrulla) */
+    function construirResumenArquero(archerIndex) {
+      const archerName = participants[archerIndex] || "Unknown";
+      let order = [];
+      for (let i = startDiana; i <= maxDianas; i++) order.push(i);
+      for (let i = 1; i < startDiana; i++) order.push(i);
+      order = filtrarPuestosRealizados(order, archerIndex);
+      const st = calcularEstadisticas(order, archerIndex);
+      return `${nombreBaseArquero(archerIndex)}\n\nArcher,**${archerName}**${sufijoModalidad(archerIndex)}\nPUNTUACIÓN TOTAL,${st.total}\n`;
+    }
+    function downloadSingleArcherCSV_Google(archerIndex) {
+      const csvContent = construirContenidoArquero(archerIndex);
+      entregarTexto(csvContent, `${nombreBaseArquero(archerIndex)}.csv`, 'text/csv;charset=utf-8');
+    }
+    function downloadSingleArcherTXT(archerIndex) {
+      const filename = `${nombreBaseArquero(archerIndex)}.txt`;
+      if (modoEntrega === "compartir") {
+        compartirComoTexto(construirResumenArquero(archerIndex), filename);
+      } else {
+        entregarTexto(construirContenidoArquero(archerIndex), filename, 'text/plain;charset=utf-8');
+      }
     }
     function downloadSingleArcherCSV_Excel(archerIndex) {
       const dateStr = new Date().toISOString().slice(0, 10);
       const placeStr = selectedLugar || "SinLugar";
       const patrullaStr = "Patrulla-" + startDiana;
       const archerName = participants[archerIndex] || "Unknown";
-      const filename = `${placeStr}-${dateStr}-${patrullaStr}-${archerName}.csv`;
+      const filename = `${placeStr}-${dateStr}-${patrullaStr}-${archerName}${sufijoModalidad(archerIndex)}.csv`;
       let csvContent = "\ufeff";
       csvContent += `Archer;**${archerName}**\n`;
       csvContent += "Puesto;Flecha 1;Flecha 2;Suma Parcial;Suma Total\n";
@@ -792,6 +1545,7 @@
       let order = [];
       for (let i = startDiana; i <= maxDianas; i++) order.push(i);
       for (let i = 1; i < startDiana; i++) order.push(i);
+      order = filtrarPuestosRealizados(order, archerIndex);
       order.forEach((d) => {
         const flechas = scores[d - 1][archerIndex] || { flecha1: 0, flecha2: 0 };
         const f1 = flechas.flecha1 || 0;
@@ -801,14 +1555,190 @@
         csvContent += `${d};${f1};${f2};${partialSum};${totalSum}\n`;
       });
       csvContent += "\n";
-      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement("a");
-      link.setAttribute("href", url);
-      link.setAttribute("download", filename);
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
+      csvContent += addStatsCSV(order, archerIndex, ";");
+      entregarTexto(csvContent, filename, 'text/csv;charset=utf-8');
+    }
+
+    /* ── Estadísticas CSV ── */
+    function addStatsCSV(order, archerIndex, sep) {
+      const st = calcularEstadisticas(order, archerIndex);
+      const vals = [11, 10, 8, 5, 0];
+      const nombres = { 11: 'Anillo (11)', 10: 'Centro (10)', 8: 'Zona 8', 5: 'Zona 5', 0: 'Fallo (0)' };
+      const totalF = st.total1 + st.total2;
+      let out = "";
+      out += `ESTADÍSTICAS${sep}${sep}${sep}${sep}\n`;
+      out += `PUNTUACIÓN TOTAL${sep}${st.total}${sep}${sep}${sep}\n`;
+      out += `${sep}${sep}${sep}${sep}\n`;
+      out += `Primeras flechas${sep}${st.sum1} pts${sep}${st.total > 0 ? ((st.sum1/st.total)*100).toFixed(1)+'%' : '0%'} del total${sep}${sep}\n`;
+      out += `Segundas flechas${sep}${st.sum2} pts${sep}${st.total > 0 ? ((st.sum2/st.total)*100).toFixed(1)+'%' : '0%'} del total${sep}${sep}\n`;
+      const diff = st.sum2 - st.sum1;
+      out += `Diferencia 2ª-1ª${sep}${diff >= 0 ? '+' : ''}${diff} pts${sep}${sep}${sep}\n`;
+      out += `${sep}${sep}${sep}${sep}\n`;
+      out += `Distribución${sep}1ª flecha${sep}2ª flecha${sep}Total${sep}% Total\n`;
+      vals.forEach(v => {
+        const c1 = st.cnt1[v] || 0;
+        const c2 = st.cnt2[v] || 0;
+        const ct = c1 + c2;
+        const pct = totalF > 0 ? ((ct / totalF) * 100).toFixed(1) + '%' : '0%';
+        out += `${nombres[v]}${sep}${c1}x${sep}${c2}x${sep}${ct}x${sep}${pct}\n`;
+      });
+      out += `${sep}${sep}${sep}${sep}\n`;
+      return out;
+    }
+
+    /* ── Estadísticas PDF ── */
+    function calcularEstadisticas(order, archerIndex) {
+      const vals = [0, 5, 8, 10, 11];
+      const cnt1 = {}, cnt2 = {};
+      vals.forEach(v => { cnt1[v] = 0; cnt2[v] = 0; });
+      let sum1 = 0, sum2 = 0, total1 = 0, total2 = 0;
+      order.forEach(d => {
+        const p = scores[d - 1][archerIndex] || { flecha1: null, flecha2: null };
+        const f1 = p.flecha1; const f2 = p.flecha2;
+        if (f1 !== null) { sum1 += f1; total1++; if (cnt1[f1] !== undefined) cnt1[f1]++; }
+        if (f2 !== null) { sum2 += f2; total2++; if (cnt2[f2] !== undefined) cnt2[f2]++; }
+      });
+      return { sum1, sum2, total: sum1 + sum2, total1, total2, cnt1, cnt2 };
+    }
+
+    function dibujarEstadisticasPDF(doc, archerIndex, order) {
+      const st = calcularEstadisticas(order, archerIndex);
+      const vals = [11, 10, 8, 5, 0];
+      const colores = {
+        11: [220, 160, 230],
+        10: [120, 195, 245],
+         8: [255, 195, 100],
+         5: [140, 215, 145],
+         0: [240, 120, 110]
+      };
+      const nombres = { 11: 'Anillo (11)', 10: 'Centro (10)', 8: 'Zona 8', 5: 'Zona 5', 0: 'Fallo (0)' };
+
+      let y = (doc.lastAutoTable ? doc.lastAutoTable.finalY : 60) + 14;
+      const pgH = doc.internal.pageSize.getHeight();
+      if (y + 95 > pgH) { doc.addPage(); y = 20; }
+
+      // ── Título sección ──
+      doc.setFillColor(40, 60, 45);
+      doc.roundedRect(14, y, 182, 9, 2, 2, 'F');
+      doc.setTextColor(255, 255, 255);
+      doc.setFontSize(10); doc.setFont(undefined, 'bold');
+      doc.text('ESTADÍSTICAS DEL RECORRIDO', 105, y + 6.2, { align: 'center' });
+      y += 14;
+
+      // ── Total general destacado ──
+      doc.setFillColor(245, 245, 245);
+      doc.roundedRect(14, y, 182, 14, 3, 3, 'F');
+      doc.setDrawColor(40, 60, 45); doc.setLineWidth(0.5);
+      doc.roundedRect(14, y, 182, 14, 3, 3, 'S');
+      doc.setTextColor(40, 60, 45);
+      doc.setFontSize(15); doc.setFont(undefined, 'bold');
+      doc.text(`PUNTUACIÓN TOTAL: ${st.total}`, 105, y + 9.5, { align: 'center' });
+      y += 20;
+
+      // ── Bloque 1ªs y 2ªs flechas ──
+      const pct1 = st.total > 0 ? ((st.sum1 / st.total) * 100).toFixed(1) : '0.0';
+      const pct2 = st.total > 0 ? ((st.sum2 / st.total) * 100).toFixed(1) : '0.0';
+
+      // Caja 1ªs flechas
+      doc.setFillColor(230, 240, 255);
+      doc.roundedRect(14, y, 88, 18, 2, 2, 'F');
+      doc.setTextColor(30, 60, 120);
+      doc.setFontSize(8); doc.setFont(undefined, 'normal');
+      doc.text('PRIMERAS FLECHAS', 58, y + 5.5, { align: 'center' });
+      doc.setFontSize(14); doc.setFont(undefined, 'bold');
+      doc.text(`${st.sum1} pts`, 58, y + 13.5, { align: 'center' });
+      doc.setFontSize(7); doc.setFont(undefined, 'normal');
+      doc.text(`${pct1}% del total`, 58, y + 18, { align: 'center' });
+
+      // Caja 2ªs flechas
+      doc.setFillColor(230, 255, 235);
+      doc.roundedRect(108, y, 88, 18, 2, 2, 'F');
+      doc.setTextColor(30, 100, 50);
+      doc.setFontSize(8); doc.setFont(undefined, 'normal');
+      doc.text('SEGUNDAS FLECHAS', 152, y + 5.5, { align: 'center' });
+      doc.setFontSize(14); doc.setFont(undefined, 'bold');
+      doc.text(`${st.sum2} pts`, 152, y + 13.5, { align: 'center' });
+      doc.setFontSize(7); doc.setFont(undefined, 'normal');
+      doc.text(`${pct2}% del total`, 152, y + 18, { align: 'center' });
+      y += 26;
+
+      // ── Separador ──
+      doc.setDrawColor(200, 200, 200); doc.setLineWidth(0.3);
+      doc.line(14, y, 196, y); y += 6;
+
+      // ── Cabecera tabla de distribución ──
+      doc.setFillColor(40, 60, 45);
+      doc.rect(14, y, 182, 7, 'F');
+      doc.setTextColor(255, 255, 255);
+      doc.setFontSize(7); doc.setFont(undefined, 'bold');
+      doc.text('Puntuación', 36, y + 4.8, { align: 'center' });
+      doc.text('1ª flecha', 80, y + 4.8, { align: 'center' });
+      doc.text('2ª flecha', 124, y + 4.8, { align: 'center' });
+      doc.text('Total', 168, y + 4.8, { align: 'center' });
+      y += 7;
+
+      // ── Filas por puntuación ──
+      vals.forEach((v, idx) => {
+        const c1 = st.cnt1[v] || 0;
+        const c2 = st.cnt2[v] || 0;
+        const ct = c1 + c2;
+        const totalF = st.total1 + st.total2;
+        const pctT = totalF > 0 ? ((ct / totalF) * 100).toFixed(1) : '0.0';
+        const pct1v = st.total1 > 0 ? ((c1 / st.total1) * 100).toFixed(1) : '0.0';
+        const pct2v = st.total2 > 0 ? ((c2 / st.total2) * 100).toFixed(1) : '0.0';
+
+        const rowH = 10;
+        const bg = idx % 2 === 0 ? [252, 252, 252] : [245, 245, 245];
+        doc.setFillColor(...bg); doc.rect(14, y, 182, rowH, 'F');
+
+        // Color badge puntuación
+        doc.setFillColor(...colores[v]);
+        doc.roundedRect(16, y + 1.5, 38, 7, 1.5, 1.5, 'F');
+        doc.setTextColor(40, 40, 40);
+        doc.setFontSize(8); doc.setFont(undefined, 'bold');
+        doc.text(nombres[v], 35, y + 6.8, { align: 'center' });
+
+        // 1ª flecha
+        doc.setFont(undefined, 'normal'); doc.setFontSize(7.5);
+        doc.setTextColor(60, 60, 60);
+        doc.text(`${c1}x  (${pct1v}%)`, 80, y + 6.5, { align: 'center' });
+
+        // Barra 1ª flecha
+        const barW1 = Math.round((c1 / Math.max(st.total1, 1)) * 28);
+        doc.setFillColor(...colores[v]);
+        if (barW1 > 0) doc.roundedRect(56, y + 3, barW1, 3.5, 1, 1, 'F');
+
+        // 2ª flecha
+        doc.text(`${c2}x  (${pct2v}%)`, 124, y + 6.5, { align: 'center' });
+
+        // Barra 2ª flecha
+        const barW2 = Math.round((c2 / Math.max(st.total2, 1)) * 28);
+        doc.setFillColor(...colores[v]);
+        if (barW2 > 0) doc.roundedRect(100, y + 3, barW2, 3.5, 1, 1, 'F');
+
+        // Total
+        doc.setFont(undefined, 'bold'); doc.setFontSize(8);
+        doc.setTextColor(40, 40, 40);
+        doc.text(`${ct}x  (${pctT}%)`, 168, y + 6.5, { align: 'center' });
+
+        // Barra total
+        const barWT = Math.round((ct / Math.max(totalF, 1)) * 28);
+        doc.setFillColor(...colores[v]);
+        if (barWT > 0) doc.roundedRect(144, y + 3, barWT, 3.5, 1, 1, 'F');
+
+        y += rowH;
+      });
+
+      // ── Pie: diferencia 1ª vs 2ª ──
+      y += 4;
+      if (y + 10 > pgH) { doc.addPage(); y = 20; }
+      const diff = st.sum2 - st.sum1;
+      const diffTxt = diff >= 0
+        ? `Las 2ªs flechas aportaron +${diff} pts más que las 1ªs`
+        : `Las 1ªs flechas aportaron +${Math.abs(diff)} pts más que las 2ªs`;
+      doc.setFontSize(7.5); doc.setFont(undefined, 'italic');
+      doc.setTextColor(100, 100, 100);
+      doc.text(diffTxt, 105, y, { align: 'center' });
     }
     /* (C) Descarga de PDF (individual y patrulla) se mantiene igual que antes */
     function downloadSingleArcherPDF(archerIndex) {
@@ -819,10 +1749,11 @@
       const patrullaStr = "Patrulla-" + startDiana;
       const archerName = participants[archerIndex] || "Unknown";
       doc.setFontSize(16);
-      doc.text(`${placeStr} ${dateStr} ${patrullaStr} - ${archerName}`, 14, 20);
+      doc.text(`${placeStr} ${dateStr} ${patrullaStr} - ${archerName}${sufijoModalidad(archerIndex)}`, 14, 20);
       let order = [];
       for (let i = startDiana; i <= maxDianas; i++) order.push(i);
       for (let i = 1; i < startDiana; i++) order.push(i);
+      order = filtrarPuestosRealizados(order, archerIndex);
       let rows = [];
       let totalSum = 0;
       order.forEach(d => {
@@ -881,8 +1812,9 @@
           }
         }
       });
-      const filename = `${placeStr}-${dateStr}-${patrullaStr}-${archerName}.pdf`;
-      doc.save(filename);
+      dibujarEstadisticasPDF(doc, archerIndex, order);
+      const filename = `${placeStr}-${dateStr}-${patrullaStr}-${archerName}${sufijoModalidad(archerIndex)}.pdf`;
+      entregarPDF(doc, filename);
     }
     function downloadPatrullaPDF() {
       const { jsPDF } = window.jspdf;
@@ -894,10 +1826,11 @@
         if (i > 0) { doc.addPage(); }
         let archerName = participants[i] || "Unknown";
         doc.setFontSize(16);
-        doc.text(`${placeStr} ${dateStr} ${patrullaStr} - ${archerName}`, 14, 20);
+        doc.text(`${placeStr} ${dateStr} ${patrullaStr} - ${archerName}${sufijoModalidad(i)}`, 14, 20);
         let order = [];
         for (let j = startDiana; j <= maxDianas; j++) order.push(j);
         for (let j = 1; j < startDiana; j++) order.push(j);
+        order = filtrarPuestosRealizados(order, i);
         let rows = [];
         let totalSum = 0;
         order.forEach(d => {
@@ -956,9 +1889,10 @@
             }
           }
         });
+        dibujarEstadisticasPDF(doc, i, order);
       }
       const filename = `${placeStr}-${dateStr}-${patrullaStr}-Patrulla.pdf`;
-      doc.save(filename);
+      entregarPDF(doc, filename);
     }
     /* (D) Modal de Descarga */
     // Para descarga individual
@@ -972,168 +1906,80 @@
       downloadMode = "patrulla";
       document.getElementById("downloadFormatModal").style.display = "flex";
     }
-    function confirmDownloadFormat() {
+    function confirmDownloadFormat(modo) {
+      modoEntrega = modo || "descargar";
       const format = document.getElementById("downloadFormatSelect").value;
-      if (downloadMode === "individual") {
-        if (format === "csv_google") {
-          downloadSingleArcherCSV_Google(currentDownloadArcherIndex);
-        } else if (format === "csv_excel") {
-          downloadSingleArcherCSV_Excel(currentDownloadArcherIndex);
-        } else if (format === "pdf") {
-          downloadSingleArcherPDF(currentDownloadArcherIndex);
-        }
-      } else if (downloadMode === "patrulla") {
-        if (format === "csv_google") {
-          downloadPatrullaCSV_Google();
-        } else if (format === "csv_excel") {
-          downloadPatrullaCSV_Excel();
-        } else if (format === "pdf") {
-          downloadPatrullaPDF();
-        }
-      }
       document.getElementById("downloadFormatModal").style.display = "none";
+      try {
+        if (downloadMode === "individual") {
+          if (format === "csv_google") {
+            downloadSingleArcherCSV_Google(currentDownloadArcherIndex);
+          } else if (format === "csv_excel") {
+            downloadSingleArcherCSV_Excel(currentDownloadArcherIndex);
+          } else if (format === "txt") {
+            downloadSingleArcherTXT(currentDownloadArcherIndex);
+          } else if (format === "pdf") {
+            downloadSingleArcherPDF(currentDownloadArcherIndex);
+          }
+        } else if (downloadMode === "patrulla") {
+          if (format === "csv_google") {
+            downloadPatrullaCSV_Google();
+          } else if (format === "csv_excel") {
+            downloadPatrullaCSV_Excel();
+          } else if (format === "txt") {
+            downloadPatrullaTXT();
+          } else if (format === "pdf") {
+            downloadPatrullaPDF();
+          }
+        }
+      } catch(e) {
+        alert("ERROR al descargar: " + e.message + "\n\nLínea: " + e.stack);
+      }
     }
     function cancelDownloadFormat() {
       document.getElementById("downloadFormatModal").style.display = "none";
     }
-    /* Descarga de CSV Individual */
-    function downloadSingleArcherCSV_Google(archerIndex) {
-      const dateStr = new Date().toISOString().slice(0, 10);
-      const placeStr = selectedLugar || "SinLugar";
-      const patrullaStr = "Patrulla-" + startDiana;
-      const archerName = participants[archerIndex] || "Unknown";
-      const filename = `${placeStr}-${dateStr}-${patrullaStr}-${archerName}.csv`;
-      let csvContent = "";
-      csvContent += `Archer,**${archerName}**\n`;
-      csvContent += "Puesto,Flecha 1,Flecha 2,Suma Parcial,Suma Total\n";
-      let totalSum = 0;
-      let order = [];
-      for (let i = startDiana; i <= maxDianas; i++) order.push(i);
-      for (let i = 1; i < startDiana; i++) order.push(i);
-      order.forEach((d) => {
-        const flechas = scores[d - 1][archerIndex] || { flecha1: 0, flecha2: 0 };
-        const f1 = flechas.flecha1 || 0;
-        const f2 = flechas.flecha2 || 0;
-        const partialSum = f1 + f2;
-        totalSum += partialSum;
-        csvContent += `${d},${f1},${f2},${partialSum},${totalSum}\n`;
-      });
-      csvContent += "\n";
-      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement("a");
-      link.setAttribute("href", url);
-      link.setAttribute("download", filename);
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-    }
-    function downloadSingleArcherCSV_Excel(archerIndex) {
-      const dateStr = new Date().toISOString().slice(0, 10);
-      const placeStr = selectedLugar || "SinLugar";
-      const patrullaStr = "Patrulla-" + startDiana;
-      const archerName = participants[archerIndex] || "Unknown";
-      const filename = `${placeStr}-${dateStr}-${patrullaStr}-${archerName}.csv`;
-      let csvContent = "\ufeff"; // BOM para Excel
-      csvContent += `Archer;**${archerName}**\n`;
-      csvContent += "Puesto;Flecha 1;Flecha 2;Suma Parcial;Suma Total\n";
-      let totalSum = 0;
-      let order = [];
-      for (let i = startDiana; i <= maxDianas; i++) order.push(i);
-      for (let i = 1; i < startDiana; i++) order.push(i);
-      order.forEach((d) => {
-        const flechas = scores[d - 1][archerIndex] || { flecha1: 0, flecha2: 0 };
-        const f1 = flechas.flecha1 || 0;
-        const f2 = flechas.flecha2 || 0;
-        const partialSum = f1 + f2;
-        totalSum += partialSum;
-        csvContent += `${d};${f1};${f2};${partialSum};${totalSum}\n`;
-      });
-      csvContent += "\n";
-      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement("a");
-      link.setAttribute("href", url);
-      link.setAttribute("download", filename);
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-    }
-    /* Descarga de CSV Patrulla */
-    function downloadPatrullaCSV_Google() {
-      const dateStr = new Date().toISOString().slice(0, 10);
-      const placeStr = selectedLugar || "SinLugar";
-      const patrullaStr = "Patrulla-" + startDiana;
-      const filename = `${placeStr}-${dateStr}-${patrullaStr}.csv`;
-      let csvContent = "";
-      participants.forEach((archer, archerIndex) => {
-        csvContent += `Archer,**${archer}**\n`;
-        csvContent += "Puesto,Flecha 1,Flecha 2,Suma Parcial,Suma Total\n";
-        let totalSum = 0;
-        scores.forEach((p, pIndex) => {
-          const flechas = p[archerIndex] || { flecha1: 0, flecha2: 0 };
-          const f1 = flechas.flecha1 || 0;
-          const f2 = flechas.flecha2 || 0;
-          const partialSum = f1 + f2;
-          totalSum += partialSum;
-          csvContent += `${pIndex + 1},${f1},${f2},${partialSum},${totalSum}\n`;
-        });
-        csvContent += "\n";
-      });
-      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement("a");
-      link.setAttribute("href", url);
-      link.setAttribute("download", filename);
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-    }
-    function downloadPatrullaCSV_Excel() {
-      const dateStr = new Date().toISOString().slice(0, 10);
-      const placeStr = selectedLugar || "SinLugar";
-      const patrullaStr = "Patrulla-" + startDiana;
-      const filename = `${placeStr}-${dateStr}-${patrullaStr}.csv`;
-      let csvContent = "\ufeff"; // BOM para Excel
-      participants.forEach((archer, archerIndex) => {
-        csvContent += `Archer;**${archer}**\n`;
-        csvContent += "Puesto;Flecha 1;Flecha 2;Suma Parcial;Suma Total\n";
-        let totalSum = 0;
-        scores.forEach((p, pIndex) => {
-          const flechas = p[archerIndex] || { flecha1: 0, flecha2: 0 };
-          const f1 = flechas.flecha1 || 0;
-          const f2 = flechas.flecha2 || 0;
-          const partialSum = f1 + f2;
-          totalSum += partialSum;
-          csvContent += `${pIndex + 1};${f1};${f2};${partialSum};${totalSum}\n`;
-        });
-        csvContent += "\n";
-      });
-      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement("a");
-      link.setAttribute("href", url);
-      link.setAttribute("download", filename);
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-    }
-    /* (D) Mostrar Modal de Descarga */
     function showDownloadCard() {
-      document.getElementById("mainSummaryCard").style.display = "none";
-      document.getElementById("downloadCard").style.display = "block";
-      const downloadButtonsDiv = document.getElementById("downloadButtons");
-      downloadButtonsDiv.innerHTML = "";
-      // Botones para descarga individual
+      const summaryCard = document.getElementById("mainSummaryCard");
+      const downloadCard = document.getElementById("downloadCard");
+      const buttonsDiv = document.getElementById("downloadButtons");
+      summaryCard.style.display = "none";
+      downloadCard.style.display = "block";
+      buttonsDiv.innerHTML = "";
       participants.forEach((name, i) => {
-        downloadButtonsDiv.innerHTML += `<button class="btn-primario" onclick="selectDownloadFormat(${i})">Descargar solo ${name}</button>`;
+        buttonsDiv.innerHTML += `<button class="btn-primario" onclick="selectDownloadFormat(${i})">Descargar ${name}${sufijoModalidad(i)}</button>`;
       });
-      // Botón para descarga de toda la patrulla
-      downloadButtonsDiv.innerHTML += `<button class="btn-secundario" onclick="selectDownloadFormatPatrulla()">Descargar toda la patrulla</button>`;
+      buttonsDiv.innerHTML += `<button class="btn-secundario" onclick="selectDownloadFormatPatrulla()">Descargar Patrulla completa</button>`;
     }
     function closeDownloadCard() {
       document.getElementById("downloadCard").style.display = "none";
       document.getElementById("mainSummaryCard").style.display = "block";
+    }
+
+    // Estado inicial del selector de Patrulla (por defecto 24, se ajusta al elegir lugar)
+    poblarStartDiana(24);
+  </script>
+
+  <!-- Registro del Service Worker (PWA offline) -->
+  <script>
+    if ("serviceWorker" in navigator) {
+      let swActualizado = false;
+      // Cuando el Service Worker nuevo toma el control (tras subir una
+      // versión con CACHE_NAME distinto en sw.js), la página que ya estaba
+      // abierta se queda mostrando el HTML antiguo hasta que se recarga.
+      // Este aviso deja esa decisión en manos del arquero, en vez de
+      // recargar solo y arriesgarse a interrumpir una tirada a mitad.
+      navigator.serviceWorker.addEventListener("controllerchange", () => {
+        if (swActualizado) return;
+        swActualizado = true;
+        const banner = document.getElementById("updateBanner");
+        if (banner) banner.style.display = "block";
+      });
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js")
+          .then(() => console.log("[PWA] Service Worker registrado correctamente."))
+          .catch((err) => console.warn("[PWA] Error al registrar SW:", err));
+      });
     }
   </script>
 </body>
